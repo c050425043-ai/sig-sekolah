@@ -152,4 +152,28 @@ class PetaController extends Controller
 
         return view('peta.profil', compact('sekolah'));
     }
+    public function sekolahTerdekat(Request $request)
+    {
+        $request->validate([
+            'lat' => ['required', 'numeric'],
+            'lng' => ['required', 'numeric'],
+        ]);
+
+        $lat = (float) $request->query('lat');
+        $lng = (float) $request->query('lng');
+
+        $sekolahs = \App\Models\Sekolah::select('*')
+            ->selectRaw(
+                'ROUND(ST_Distance(lokasi, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography)) AS jarak_meter',
+                [$lng, $lat]
+            )
+            ->whereRaw(
+                'ST_DWithin(lokasi, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, 1000)',
+                [$lng, $lat]
+            )
+            ->orderBy('jarak_meter')
+            ->get();
+
+        return response()->json($sekolahs);
+    }
 }

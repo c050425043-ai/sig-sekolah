@@ -11,16 +11,16 @@ class AuthController extends Controller
     {
         return view('auth.login');
     }
+
     public function login(Request $request)
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
-            $request->session()->regenerate();
-            return redirect()->intended(route('dashboard'));
-        }
+
+        // Seragamkan email ke huruf kecil sebelum mencocokkan ke PostgreSQL
+        $credentials['email'] = strtolower(trim($credentials['email']));
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
@@ -43,6 +43,7 @@ class AuthController extends Controller
             ->withErrors(['email' => 'Email atau kata sandi salah.'])
             ->onlyInput('email');
     }
+
     public function logout(Request $request)
     {
         Auth::logout();

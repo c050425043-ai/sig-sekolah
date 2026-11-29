@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 class Sekolah extends Model
 {
@@ -35,5 +36,16 @@ class Sekolah extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+    protected static function booted(): void
+    {
+        static::saved(function ($sekolah) {
+            if ($sekolah->latitude !== null && $sekolah->longitude !== null) {
+                DB::statement(
+                    'UPDATE sekolahs SET lokasi = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography WHERE id = ?',
+                    [$sekolah->longitude, $sekolah->latitude, $sekolah->id]
+                );
+            }
+        });
     }
 }
